@@ -60,23 +60,23 @@ function arrangement(){
 function ground(x,z){const d=4.2,k=d/(d+z);return {x:.49+x*.169*k,y:.425+.605*k}}
 function turnCells(){const a=[],dir=turnDirection(),length=dir===0?29:15;for(let z=0;z<length;z++)for(let x=-1.5;x<1.5;x++)a.push({x,z});if(dir!==0)for(let n=0;n<7;n++)for(let z=12;z<15;z++)a.push({x:dir===1?1.5+n:-2.5-n,z});return a}
 function poly(ctx,points,w,h){ctx.beginPath();points.forEach(([x,z],i)=>{let p=ground(x,z);i?ctx.lineTo(p.x*w,p.y*h):ctx.moveTo(p.x*w,p.y*h)});ctx.closePath()}
+// Compact open direction arrow. No solid shaft or filled panel is placed over the tiles.
+function drawChevron(ctx,points,w){ctx.save();ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#17241f77';ctx.lineWidth=Math.max(3.8,w*.012);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.94)';ctx.lineWidth=Math.max(2.3,w*.0075);ctx.stroke();ctx.restore()}
 function drawJunction(ctx,w,h){const cells=turnCells(),order=arrangement(),dir=turnDirection();ctx.globalAlpha=.97;cells.forEach(({x,z},i)=>{let p=ground(x,z),q=ground(x+1,z),r=ground(x+1,z+1),v=ground(x,z+1);
  const id=order[i];if(mode==='category'&&tiles[id]?.complete&&tiles[id]?.naturalWidth){
  let im=tiles[id];const steps=64;for(let j=0;j<steps;j++){let za=z+1-j/steps,zb=z+1-(j+1)/steps;let a=ground(x,za),b=ground(x+1,za),c=ground(x,zb);ctx.drawImage(im,0,j*im.height/steps,im.width,im.height/steps,a.x*w,a.y*h,(b.x-a.x)*w,Math.max(.5,(c.y-a.y)*h+.35))}
  }else{ctx.fillStyle=mode==='facility'?'#2488ce':colors[id];poly(ctx,[[x,z],[x+1,z],[x+1,z+1],[x,z+1]],w,h);ctx.fill()}
  if(mode==='category'){ctx.strokeStyle='#17241c50';ctx.lineWidth=.7;poly(ctx,[[x,z],[x+1,z],[x+1,z+1],[x,z+1]],w,h);ctx.stroke()}});
- ctx.globalAlpha=1;ctx.fillStyle='white';const arrow=dir===0?[[-.43,3],[.43,3],[.43,9],[1.05,9],[0,12],[-1.05,9],[-.43,9]]:[[-.47,3],[.47,3],[.47,13.03],[5.7,13.03],[5.7,12.38],[7.3,13.5],[5.7,14.62],[5.7,13.97],[-.47,13.97]];poly(ctx,arrow.map(([x,z])=>[dir===0?x:dir*x,z]),w,h);ctx.fill();
+ ctx.globalAlpha=1;const arrow=dir===0?[[-.73,3.8],[0,5.4],[.73,3.8]]:[[dir*1.7,12.35],[dir*3.45,13.5],[dir*1.7,14.65]];drawChevron(ctx,arrow.map(([x,z])=>{const p=ground(x,z);return {x:p.x*w,y:p.y*h}}),w);
 }
 function project(t){let p=sceneIndex===1?{top:.715,bottom:1.025,x1:.49,x2:.49,w1:.10,w2:.60}:{top:.65,bottom:1.025,x1:.515,x2:.52,w1:.10,w2:.72};let ratio=p.w1/p.w2;let k=ratio*t/(1-(1-ratio)*t); // linear source distance, projected using perspective
 return {y:p.top+(p.bottom-p.top)*k,x:p.x1+(p.x2-p.x1)*k,width:p.w1+(p.w2-p.w1)*k};}
 function draw(){if(!canvas||!stage)return;let w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(!w||!h)return;canvas.width=w*dpr;canvas.height=h*dpr;let ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);let tc=texture.getContext('2d');tc.clearRect(0,0,W,H);if(mode==='category'&&!selected.size){markers.innerHTML='';return}
 if(sceneIndex===0){drawJunction(ctx,w,h);renderMarkers();return} if(mode==='category'){let order=arrangement();for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let id=order[y*cols+x];let im=tiles[id];tc.fillStyle=colors[id];tc.fillRect(x*cell,y*cell,cell,cell);if(im&&im.complete&&im.naturalWidth)tc.drawImage(im,x*cell,y*cell,cell,cell);tc.strokeStyle='#18231c40';tc.lineWidth=1.8;tc.strokeRect(x*cell+.9,y*cell+.9,cell-1.8,cell-1.8);}}
 else{tc.fillStyle='#2488ce';tc.fillRect(0,0,W,H)}
-// A single white direction arrow, on the same ground plane as the square tile array.
-tc.fillStyle='#fff';tc.beginPath();tc.moveTo(192,1120);tc.lineTo(300,1300);tc.lineTo(238,1300);tc.lineTo(238,1490);tc.lineTo(146,1490);tc.lineTo(146,1300);tc.lineTo(84,1300);tc.closePath();tc.fill();
 // Project each texture scanline onto the plane, preserving the underlying equal square grid.
 ctx.globalAlpha=.95;for(let j=0;j<H;j+=2){let a=project(j/H),b=project(Math.min(1,(j+2)/H));let height=(b.y-a.y)*h;ctx.drawImage(texture,0,j,W,2,(a.x-a.width/2)*w,a.y*h,a.width*w,Math.max(height+.8,.8))}
-ctx.globalAlpha=1;renderMarkers();}
+ctx.globalAlpha=1;drawChevron(ctx,[[-.22,.82],[0,.67],[.22,.82]].map(([x,t])=>{const p=project(t);return {x:(p.x+x*p.width)*w,y:p.y*h}}),w);renderMarkers();}
 const pinColors=['#ecbd47','#247358','#eda75b','#2eaec5','#768132','#e796af','#b53150','#cc3e35'];
 const mockDistances=[260,340,410,520,630,380,470,220];
 function renderMarkers(){
